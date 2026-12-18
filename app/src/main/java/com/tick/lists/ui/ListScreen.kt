@@ -285,7 +285,7 @@ fun ListScreen(store: ListStore, list: TickList, onBack: () -> Unit) {
             }
 
             // Undo toast
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = undo != null,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 8.dp),
                 enter = slideInVertically { it } + fadeIn(),
