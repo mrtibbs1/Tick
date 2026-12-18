@@ -1,6 +1,8 @@
 package com.tick.lists.ui
 
 import android.Manifest
+import android.content.Intent
+import com.tick.lists.data.Share
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -187,6 +189,13 @@ fun ListScreen(store: ListStore, list: TickList, onBack: () -> Unit) {
                         Icon(Icons.Default.MoreVert, "More", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Share by text", color = Palette.Teal) }, onClick = {
+                            menuOpen = false
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, list.name)
+                                .putExtra(Intent.EXTRA_TEXT, Share.message(list))
+                            runCatching { context.startActivity(Intent.createChooser(send, "Share “${list.name}”")) }
+                        })
                         DropdownMenuItem(text = { Text("Untick all") }, enabled = list.doneCount > 0, onClick = {
                             menuOpen = false
                             undo = Undo("Unticked everything", store.untickAll(list))

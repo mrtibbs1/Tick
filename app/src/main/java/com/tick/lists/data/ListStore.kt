@@ -74,6 +74,22 @@ class ListStore(context: Context) {
         save()
     }
 
+    /** Adds a list someone texted you, either as a new list or merged into one of yours. */
+    fun importShared(shared: Share.Shared, into: TickList?): TickList {
+        val target = into ?: TickList(nextId++, shared.name, shared.color).also { lists.add(0, it) }
+        val now = System.currentTimeMillis()
+        shared.items.forEachIndexed { k, (raw, done) ->
+            val t = tidy(raw)
+            if (t.isEmpty()) return@forEachIndexed
+            if (target.items.none { it.text.equals(t, ignoreCase = true) }) {
+                target.items.add(Item(nextId++, t, done, if (done) now - k else 0L))
+            }
+            history[t.lowercase()] = Seen(t, (history[t.lowercase()]?.count ?: 0) + 1)
+        }
+        save()
+        return target
+    }
+
     // ---- items ----
 
     /** Adds items, skipping ones already on the list and moving ticked ones back. Returns how many changed. */

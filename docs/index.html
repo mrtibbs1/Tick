@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0B1026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tick">
+<title>Tick</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg1:#0B1026;--bg2:#1B1446;--bg3:#0E2A47;--blue:#0A84FF;--green:#30D158;--orange:#FF9F0A;--pink:#FF375F;--purple:#BF5AF2;--teal:#64D2FF;--dim:rgba(255,255,255,.62);--faint:rgba(255,255,255,.38);--glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.16);--edge:rgba(255,255,255,.2)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+html,body{margin:0;height:100%;background:var(--bg1);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",sans-serif;overscroll-behavior:none}
+body{background:linear-gradient(180deg,var(--bg1),var(--bg2),var(--bg3));background-attachment:fixed;overflow:hidden;-webkit-user-select:none;user-select:none}
+.blobs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(10px);opacity:.42}
+.b1{width:90vw;height:90vw;left:-25vw;top:-20vw;background:radial-gradient(circle,var(--blue),transparent 65%);animation:d1 16s ease-in-out infinite alternate}
+.b2{width:80vw;height:80vw;right:-35vw;top:35vh;background:radial-gradient(circle,var(--purple),transparent 65%);animation:d2 16s ease-in-out infinite alternate}
+.b3{width:85vw;height:85vw;left:-10vw;bottom:-35vw;background:radial-gradient(circle,var(--teal),transparent 65%);animation:d3 16s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translateX(25vw)}}@keyframes d2{to{transform:translateX(-30vw)}}@keyframes d3{to{transform:translate(35vw,-8vh)}}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0;animation:in .28s ease-out}
+.screen.back{animation:inb .28s ease-out}
+@keyframes in{from{transform:translateX(40px);opacity:0}}@keyframes inb{from{transform:translateX(-30px);opacity:0}}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px}
+.top{padding:calc(env(safe-area-inset-top) + 10px) 18px 0}
+.kicker{color:var(--dim);font-size:.8rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:2.1rem;font-weight:700;margin:0;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--dim);font-size:.95rem}
+.card{background:var(--glass);border:1px solid rgba(255,255,255,.18);border-radius:26px;padding:16px 18px;margin-bottom:12px}
+.card.tap:active{transform:scale(.985);background:var(--glass2)}
+.row{display:flex;align-items:center;gap:14px}
+.grow{flex:1;min-width:0}
+.name{font-size:1.25rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prev{color:var(--faint);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.ring{position:relative;flex-shrink:0}
+.ring svg{display:block;transform:rotate(-90deg)}
+.ring circle{fill:none;transition:stroke-dashoffset .6s cubic-bezier(.3,1.3,.5,1),stroke .4s}
+.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700}
+.cbtn{width:44px;height:44px;border-radius:50%;background:var(--glass2);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:#fff}
+.cbtn:active{transform:scale(.92)}
+.cbtn svg{width:22px;height:22px}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--blue);color:#fff;border:none;border-radius:999px;padding:16px 24px;font-size:1.05rem;font-weight:600;font-family:inherit;cursor:pointer;width:100%}
+.pill:active{transform:scale(.98);filter:brightness(1.1)}
+.pill.ghost{background:var(--glass);border:1px solid rgba(255,255,255,.18)}
+.label{color:var(--dim);font-size:.8rem;font-weight:600;margin:14px 4px 8px;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
+.label a{color:var(--blue);text-transform:none;letter-spacing:0;font-size:.9rem;cursor:pointer}
+.seg{display:flex;background:var(--glass);border-radius:999px;padding:4px}
+.seg div{flex:1;text-align:center;padding:10px 0;border-radius:999px;color:var(--dim);cursor:pointer}
+.seg div.on{background:var(--blue);color:#fff;font-weight:600}
+.item{position:relative;margin-bottom:8px;border-radius:20px;touch-action:pan-y}
+.item .del{position:absolute;inset:0;border-radius:20px;background:var(--pink);display:flex;align-items:center;justify-content:flex-end;padding:0 22px;opacity:0}
+.item .face{position:relative;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:rgba(24,28,64,.85);border:1px solid rgba(255,255,255,.14);transition:background .25s,border-color .25s}
+.item.done .face{background:rgba(24,28,64,.55);border-color:rgba(255,255,255,.06)}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .25s cubic-bezier(.3,1.6,.5,1);transform:scale(.9)}
+.chk svg{width:17px;height:17px;opacity:0;transition:opacity .2s}
+.item.done .chk{background:var(--green);border-color:var(--green);transform:scale(1)}
+.item.done .chk svg{opacity:1}
+.txt{font-size:1.06rem;flex:1;min-width:0;word-wrap:break-word;transition:color .25s}
+.item.done .txt{color:var(--faint);text-decoration:line-through}
+.empty{text-align:center;color:var(--dim);margin-top:18vh;line-height:1.6}
+.empty b{color:#fff;display:block;margin-top:6px}
+.bar{padding:0 0 calc(env(safe-area-inset-bottom) + 10px)}
+.status{min-height:0;padding:0 24px;font-size:.92rem;font-weight:500;transition:all .2s}
+.status:not(:empty){padding:4px 24px 8px}
+.sugg{display:flex;gap:8px;overflow-x:auto;padding:0 18px 8px;scrollbar-width:none}
+.sugg::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;font-size:.88rem;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,.16);cursor:pointer}
+.chip:active{background:var(--glass2)}
+.entry{margin:0 14px;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 20px;border-radius:30px;background:rgba(22,26,54,.92);border:1px solid var(--edge)}
+.entry input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;font-size:1.06rem;font-family:inherit;height:40px;-webkit-user-select:text;user-select:text}
+.entry input::placeholder{color:var(--faint)}
+.mic{position:relative}
+.mic.on .cbtn{background:var(--pink)}
+.mic.on::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--pink);opacity:.35;animation:pulse 1.2s linear infinite}
+@keyframes pulse{to{transform:scale(1.6);opacity:0}}
+.toast{position:absolute;left:18px;right:18px;bottom:8px;display:flex;align-items:center;padding:6px 8px 6px 20px;border-radius:999px;background:rgba(38,42,85,.95);border:1px solid var(--edge);transform:translateY(140%);opacity:0;transition:all .3s}
+.toast.show{transform:none;opacity:1}
+.toast span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast b{color:var(--teal);padding:10px 14px;cursor:pointer}
+.chipx{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--green);background:rgba(48,209,88,.16);padding:4px 10px;border-radius:999px;margin-top:4px}
+.veil{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:520px;background:#1C1F45;border:1px solid var(--edge);border-bottom:none;border-radius:26px 26px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 16px);animation:up .28s cubic-bezier(.2,1,.4,1);max-height:88vh;overflow-y:auto}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h2{margin:0 0 6px;font-size:1.3rem}
+.sheet p{color:var(--dim);margin:6px 0 14px;line-height:1.45;font-size:.95rem}
+.sheet .opt{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:1.05rem;cursor:pointer}
+.sheet .opt:last-child{border-bottom:none}
+.sheet .opt.red{color:var(--pink)}
+.sheet .opt.off{opacity:.35;pointer-events:none}
+.sheet .opt small{margin-left:auto;color:var(--dim)}
+.field{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.25);border-radius:14px;color:#fff;font-size:1.05rem;padding:14px;font-family:inherit;outline:none;-webkit-user-select:text;user-select:text}
+.field:focus{border-color:var(--blue)}
+textarea.field{height:110px;resize:none}
+.dots{display:flex;gap:10px;margin:16px 0 18px}
+.dots div{width:36px;height:36px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center}
+.dots div.on{border-color:#fff}
+.btns{display:flex;gap:10px;margin-top:6px}
+.btns .pill{padding:14px}
+.plist{background:rgba(255,255,255,.05);border-radius:16px;padding:6px 14px;margin:10px 0 16px;max-height:34vh;overflow-y:auto}
+.plist div{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.plist div:last-child{border:none}
+.plist .d{color:var(--faint);text-decoration:line-through}
+.banner{display:flex;gap:12px;align-items:center;font-size:.9rem;color:var(--dim);line-height:1.4}
+.banner svg{flex-shrink:0;width:26px;height:26px}
+.homefoot{padding:12px 28px calc(env(safe-area-inset-bottom) + 14px)}
+</style>
+</head>
+<body>
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div id="app"></div>
+
+<script>
+"use strict";
+const COLORS=['#0A84FF','#30D158','#FF9F0A','#FF375F','#BF5AF2','#64D2FF'];
+const SIZES=[['Small',.88],['Medium',1],['Large',1.2]];
+const KEY='tick.v1';
+const ICON={
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg>'
+};
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/i.test(navigator.userAgent);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+
+/* ---------- data ---------- */
+let S=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.lists))return s}catch(e){}
+  return {nextId:2,textSize:1,lists:[{id:1,name:'Groceries',color:0,items:[]}],history:{}};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const nid=()=>S.nextId++;
+const findList=id=>S.lists.find(l=>l.id===id);
+const todoOf=l=>l.items.filter(i=>!i.done);
+const tickedOf=l=>l.items.filter(i=>i.done).sort((a,b)=>b.doneAt-a.doneAt);
+const progOf=l=>l.items.length?l.items.filter(i=>i.done).length/l.items.length:0;
+function tidy(s){s=String(s).trim().replace(/^[.,;!?]+|[.,;!?]+$/g,'').replace(/\s+/g,' ').trim();return s?s[0].toUpperCase()+s.slice(1):''}
+function remember(t){const k=t.toLowerCase();S.history[k]={t,c:((S.history[k]||{}).c||0)+1}}
+function addItems(l,texts){
+  const added=[];
+  for(const raw of texts){
+    const t=tidy(raw);if(!t)continue;
+    const ex=l.items.find(i=>i.text.toLowerCase()===t.toLowerCase());
+    if(!ex){l.items.push({id:nid(),text:t,done:false,doneAt:0});added.push(t)}
+    else if(ex.done){l.items.splice(l.items.indexOf(ex),1);ex.done=false;ex.doneAt=0;l.items.push(ex);added.push(t)}
+    remember(t);
+  }
+  save();return added;
+}
+function suggestions(l,typed){
+  const q=typed.trim().toLowerCase();
+  const on=new Set(todoOf(l).map(i=>i.text.toLowerCase()));
+  return Object.entries(S.history).filter(([k])=>!on.has(k)&&k!==q&&(!q||k.includes(q)))
+    .sort((a,b)=>((q&&b[0].startsWith(q))-(q&&a[0].startsWith(q)))||(b[1].c-a[1].c)).slice(0,10).map(e=>e[1].t);
+}
+const STOP=["that's all","that's it","all done","finished","finish","done","stop"];
+function parsePhrase(raw,listen){
+  let s=String(raw).trim().replace(/[.!?]+$/,'').trim(),stop=false;
+  if(listen){const lo=s.toLowerCase();for(const w of STOP){if(lo===w||lo.endsWith(' '+w)){stop=true;s=s.slice(0,s.length-w.length).trim();break}}}
+  return {items:s.split(/\s*(?:\bnext\b|,|;)\s*/i).map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!=='next'),stop};
+}
+
+/* ---------- share links (same format as the Android app) ---------- */
+const SHARE_BASE='https://mrtibbs1.github.io/Tick/';
+function b64e(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b)}
+function linkFor(l){return SHARE_BASE+'#s='+b64e(JSON.stringify({v:1,n:l.name,c:l.color,i:l.items.map(x=>[x.text,x.done?1:0])}))}
+function decodeShared(text){
+  const m=String(text||'').match(/[#?&]s=([A-Za-z0-9_\-]+)/);if(!m)return null;
+  try{const o=JSON.parse(b64d(m[1]));if(!o||!Array.isArray(o.i))return null;
+    return {name:tidy(o.n||'Shared list')||'Shared list',color:(o.c|0)%COLORS.length,items:o.i.map(x=>({text:tidy(x[0]),done:!!x[1]})).filter(x=>x.text),code:m[1]}}catch(e){return null}
+}
+async function shareList(l){
+  const url=linkFor(l);const n=l.items.length;
+  const text=`${l.name} (${n} item${n===1?'':'s'}) from Tick. Tap to open:`;
+  if(navigator.share){try{await navigator.share({title:l.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  location.href='sms:'+(isIOS?'&':'?')+'body='+encodeURIComponent(text+' '+url);
+}
+function importShared(sh,mergeInto){
+  if(mergeInto){
+    for(const it of sh.items){const ex=mergeInto.items.find(i=>i.text.toLowerCase()===it.text.toLowerCase());
+      if(!ex)mergeInto.items.push({id:nid(),text:it.text,done:it.done,doneAt:it.done?Date.now():0});remember(it.text)}
+    save();return mergeInto;
+  }
+  const l={id:nid(),name:sh.name,color:sh.color,items:sh.items.map((it,k)=>({id:nid(),text:it.text,done:it.done,doneAt:it.done?Date.now()-k:0}))};
+  sh.items.forEach(it=>remember(it.text));
+  S.lists.unshift(l);save();return l;
+}
+
+/* ---------- ui helpers ---------- */
+function applySize(){document.documentElement.style.fontSize=(16*SIZES[S.textSize][1])+'px'}
+function ring(p,size,stroke,color,inner,fs){
+  const r=(size-stroke)/2,c=2*Math.PI*r;
+  return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="rgba(255,255,255,.12)" stroke-width="${stroke}"/><circle class="rp" cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><span style="font-size:${fs}">${inner}</span></div>`;
+}
+function haptic(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+function sheet(html,onMount){
+  closeSheet();
+  const v=document.createElement('div');v.className='veil';v.innerHTML=`<div class="sheet">${html}</div>`;
+  v.addEventListener('click',e=>{if(e.target===v)closeSheet()});
+  document.body.appendChild(v);onMount&&onMount(v);return v;
+}
+function closeSheet(){document.querySelectorAll('.veil').forEach(v=>v.remove())}
+
+/* ---------- home ---------- */
+let current=null;
+function showHome(back){
+  stopVoice();current=null;
+  const app=$('#app');
+  app.innerHTML=`<div class="screen ${back?'back':''}">
+   <div class="top"><div class="kicker">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</div><h1>Lists</h1><div class="sub" id="hsub"></div></div>
+   <div class="scroll" style="padding-top:14px"><div id="cards"></div>
+     <div class="label">Text size</div><div class="seg" id="seg"></div>
+     <div class="label">Shared lists</div>
+     <button class="pill ghost" id="paste">Paste a shared list</button>
+     <div id="install"></div>
+     <div style="height:24px"></div>
+   </div>
+   <div class="homefoot"><button class="pill" id="newl">${ICON.plus.replace('<svg','<svg width="20" height="20"')} New list</button></div></div>`;
+  const left=S.lists.reduce((a,l)=>a+todoOf(l).length,0);
+  $('#hsub').textContent=!S.lists.length?'Make a list to get started':left===0?'Nothing left to get':left===1?'1 thing left to get':`${left} things left to get`;
+  $('#cards').innerHTML=S.lists.map(l=>{
+    const t=todoOf(l),all=l.items.length&&!t.length,col=COLORS[l.color%6];
+    const sub=!l.items.length?'Empty. Tap to add items':all?`All ${l.items.length} ticked`:`${t.length} to get · ${l.items.length-t.length} ticked`;
+    return `<div class="card tap" data-id="${l.id}"><div class="row">${ring(progOf(l),56,6,all?'#30D158':col,all?'<span style="color:#30D158">✓</span>':t.length,'1.1rem')}
+      <div class="grow"><div class="name">${esc(l.name)}</div><div class="sub" style="font-size:.82rem">${sub}</div>${t.length?`<div class="prev">${esc(t.slice(0,4).map(i=>i.text).join(', '))}</div>`:''}</div></div></div>`}).join('');
+  document.querySelectorAll('.card[data-id]').forEach(c=>c.onclick=()=>showList(+c.dataset.id));
+  renderSeg($('#seg'),()=>showHome());
+  $('#newl').onclick=()=>listDialog(null);
+  $('#paste').onclick=pasteShared;
+  if(isIOS&&!standalone){
+    $('#install').innerHTML=`<div class="card" style="margin-top:14px"><div class="banner"><span style="color:var(--blue)">${ICON.share}</span><div>Install Tick: tap <b style="color:#fff">Share</b> in Safari, then <b style="color:#fff">Add to Home Screen</b>.</div></div></div>`;
+  }
+}
+function renderSeg(el,after){
+  el.innerHTML=SIZES.map((s,i)=>`<div class="${i===S.textSize?'on':''}" data-i="${i}" style="font-size:${.82+.16*i}rem">${s[0]}</div>`).join('');
+  el.querySelectorAll('div').forEach(d=>d.onclick=()=>{S.textSize=+d.dataset.i;save();applySize();after()});
+}
+function listDialog(l){
+  let color=l?l.color:S.lists.length%6;
+  sheet(`<h2>${l?'Rename list':'New list'}</h2>
+    <input class="field" id="ln" placeholder="Groceries, packing, hardware…" value="${l?esc(l.name):''}" enterkeyhint="done" autocapitalize="sentences">
+    <div class="dots" id="dots"></div>
+    <div class="btns"><button class="pill ghost" id="cx">Cancel</button><button class="pill" id="ok">${l?'Save':'Create'}</button></div>`,v=>{
+    const dots=$('#dots',v);
+    const draw=()=>{dots.innerHTML=COLORS.map((c,i)=>`<div class="${i===color?'on':''}" data-i="${i}" style="background:${c}">${i===color?ICON.check.replace('<svg','<svg width="18" height="18"'):''}</div>`).join('');dots.querySelectorAll('div').forEach(d=>d.onclick=()=>{color=+d.dataset.i;draw()})};
+    draw();
+    const inp=$('#ln',v);setTimeout(()=>inp.focus(),250);
+    const ok=()=>{const name=inp.value.trim();
+      if(l){if(name)l.name=name;l.color=color;save();closeSheet();showList(l.id,true)}
+      else{const nl={id:nid(),name:name||'New list',color,items:[]};S.lists.unshift(nl);save();closeSheet();showList(nl.id)}};
+    $('#ok',v).onclick=ok;$('#cx',v).onclick=closeSheet;
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};
+  });
+}
+async function pasteShared(){
+  let sh=null;
+  try{if(navigator.clipboard&&navigator.clipboard.readText)sh=decodeShared(await navigator.clipboard.readText())}catch(e){}
+  if(sh)return importSheet(sh);
+  sheet(`<h2>Paste a shared list</h2><p>Copy the message or link you were sent, then paste it here.</p>
+    <textarea class="field" id="pt" placeholder="Paste the message here"></textarea><div id="perr" style="color:var(--orange);font-size:.9rem;min-height:1.2em;margin:8px 2px"></div>
+    <div class="btns"><button class="pill ghost" id="cx">Cancel</button><button class="pill" id="ok">Continue</button></div>`,v=>{
+    const t=$('#pt',v);setTimeout(()=>t.focus(),250);t.oninput=()=>$('#perr',v).textContent='';
+    $('#cx',v).onclick=closeSheet;
+    $('#ok',v).onclick=()=>{const s=decodeShared(t.value);if(!s){$('#perr',v).textContent='That doesn’t look like a Tick link. Paste the whole message.';return}importSheet(s)};
+  });
+}
+
+/* ---------- import (opened from a texted link) ---------- */
+function importSheet(sh){
+  const same0=S.lists.find(l=>l.name.toLowerCase()===sh.name.toLowerCase());
+  const blank=same0&&!same0.items.length?same0:null,same=blank?null:same0;
+  const n=sh.items.length;
+  const safariNote=isIOS&&!standalone?`<p style="font-size:.85rem">Use Tick from your Home Screen? Tap <b style="color:#fff">Copy for Tick app</b>, open Tick, and tap <b style="color:#fff">Paste a shared list</b>.</p>`:'';
+  const androidBtn=isAndroid?`<button class="pill" id="oa" style="margin-bottom:10px">Open in Tick app</button>`:'';
+  sheet(`<h2>${esc(sh.name)}</h2><p style="margin-bottom:4px">Someone shared a list with you: ${n} item${n===1?'':'s'}.</p>
+    <div class="plist">${sh.items.map(i=>`<div class="${i.done?'d':''}">${esc(i.text)}</div>`).join('')||'<div>Empty list</div>'}</div>
+    ${androidBtn}
+    <button class="pill" id="add" ${isAndroid?'style="background:var(--glass2)"':''}>${isAndroid?'Add here in the browser':'Add to my lists'}</button>
+    ${same?`<button class="pill ghost" id="merge" style="margin-top:10px">Merge into my “${esc(same.name)}”</button>`:''}
+    ${isIOS&&!standalone?`<button class="pill ghost" id="cp" style="margin-top:10px">Copy for Tick app</button>`:''}
+    ${safariNote}
+    <button class="pill ghost" id="cx" style="margin-top:10px;background:transparent;border:none;color:var(--dim)">Not now</button>`,v=>{
+    $('#add',v).onclick=()=>{const l=importShared(sh,blank);closeSheet();showList(l.id)};
+    if(same)$('#merge',v).onclick=()=>{const l=importShared(sh,same);closeSheet();showList(l.id)};
+    const cp=$('#cp',v);if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(SHARE_BASE+'#s='+sh.code);cp.textContent='Copied. Now open Tick.'}catch(e){cp.textContent='Couldn’t copy. Long-press the link in Messages to copy it.'}};
+    const oa=$('#oa',v);if(oa)oa.onclick=()=>{location.href='intent://import?d='+sh.code+'#Intent;scheme=tick;package=com.tick.lists;end'};
+    $('#cx',v).onclick=closeSheet;
+  });
+}
+function checkHash(){
+  const sh=decodeShared(location.hash);
+  if(sh){history.replaceState(null,'',location.pathname);importSheet(sh)}
+}
+
+/* ---------- list screen ---------- */
+let undoSnap=null,undoTimer=0,flashTimer=0;
+function showList(id,quiet){
+  const l=findList(id);if(!l)return showHome(true);
+  current=l;
+  const col=COLORS[l.color%6];
+  $('#app').innerHTML=`<div class="screen ${quiet?'':''}" style="--acc:${col}">
+   <div class="top"><div class="row" style="justify-content:space-between"><div class="cbtn" id="bk" aria-label="Back">${ICON.back}</div><div class="cbtn" id="mn" aria-label="More">${ICON.more}</div></div>
+     <div class="row" style="margin:8px 0 10px"><div class="grow"><h1 id="lt"></h1><div id="ls"></div></div><div id="lr"></div></div></div>
+   <div style="flex:1;position:relative;min-height:0;display:flex;flex-direction:column">
+     <div class="scroll" id="items"></div>
+     <div class="toast" id="toast"><span id="tmsg"></span><b id="undo">UNDO</b></div>
+   </div>
+   <div class="bar"><div class="status" id="st"></div><div class="sugg" id="sg"></div>
+     <div class="entry"><input id="in" placeholder="Add an item…" enterkeyhint="next" autocapitalize="sentences" autocomplete="off">
+       <div class="mic" id="mic"><div class="cbtn" aria-label="Voice">${ICON.mic}</div></div>
+       <div class="cbtn" id="ad" aria-label="Add" style="background:var(--glass2)">${ICON.plus}</div></div></div></div>`;
+  if(!SR)$('#mic').style.display='none';
+  $('#bk').onclick=()=>showHome(true);
+  $('#mn').onclick=()=>listMenu(l);
+  const inp=$('#in');
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
+  inp.addEventListener('input',()=>{$('#ad').style.background=inp.value.trim()?'var(--blue)':'var(--glass2)';renderSugg()});
+  $('#ad').onmousedown=e=>e.preventDefault();
+  $('#ad').onclick=submit;
+  $('#mic').onclick=toggleVoice;
+  $('#undo').onclick=()=>{if(undoSnap){current.items=undoSnap;save();undoSnap=null;$('#toast').classList.remove('show');renderList()}};
+  renderList(true);
+  function submit(){const v=inp.value;inp.value='';$('#ad').style.background='var(--glass2)';const a=addItems(current,parsePhrase(v,false).items);if(a.length){haptic();renderList();scrollEnd()}renderSugg()}
+}
+function scrollEnd(){const box=$('#items');const t=todoOf(current);if(!box||!t.length)return;const el=box.querySelector(`[data-id="${t[t.length-1].id}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function renderList(first){
+  const l=current;if(!l)return;
+  const t=todoOf(l),d=tickedOf(l),all=l.items.length&&!t.length,col=COLORS[l.color%6];
+  $('#lt').textContent=l.name;
+  $('#ls').innerHTML=all?'<span class="chipx">ALL DONE</span>':`<div class="sub">${l.items.length?`${t.length} left · ${d.length} ticked`:'Nothing on the list yet'}</div>`;
+  const p=progOf(l);
+  const lr=$('#lr');
+  if(first||!lr.firstChild)lr.innerHTML=ring(0,64,7,col,'','.85rem');
+  const c=lr.querySelector('.rp'),r=(64-7)/2,circ=2*Math.PI*r;
+  requestAnimationFrame(()=>{c.style.strokeDashoffset=circ*(1-p);c.style.stroke=all?'#30D158':col});
+  lr.querySelector('span').textContent=Math.round(p*100)+'%';
+  const box=$('#items');
+  const before={};box.querySelectorAll('.item').forEach(e=>before[e.dataset.id]=e.getBoundingClientRect().top);
+  const row=i=>`<div class="item ${i.done?'done':''}" data-id="${i.id}"><div class="del">${ICON.trash}</div><div class="face"><div class="chk">${ICON.check}</div><div class="txt">${esc(i.text)}</div></div></div>`;
+  box.innerHTML=!l.items.length?`<div class="empty">Type an item and press Next,<br>${SR?'or tap the mic and say':'or use the keyboard’s mic and say'}<b>“milk next eggs next bread”</b></div>`:
+    t.map(row).join('')+(d.length?`<div class="label" style="margin-top:18px"><span>Ticked · ${d.length}</span><a id="clr">Clear</a></div>`+d.map(row).join(''):'')+'<div style="height:12px"></div>';
+  box.querySelectorAll('.item').forEach(e=>{
+    const was=before[e.dataset.id];
+    if(was!==undefined){const dy=was-e.getBoundingClientRect().top;if(dy){e.style.transform=`translateY(${dy}px)`;e.style.transition='none';requestAnimationFrame(()=>{e.style.transition='transform .35s cubic-bezier(.2,1,.3,1)';e.style.transform=''})}}
+    else if(!first){e.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})}
+    bindItem(e);
+  });
+  const clr=$('#clr');if(clr)clr.onclick=()=>{const n=tickedOf(l).length;offerUndo(`Cleared ${n} ticked`);l.items=l.items.filter(i=>!i.done);save();renderList()};
+  renderSugg();
+}
+function bindItem(el){
+  const id=+el.dataset.id,face=$('.face',el),del=$('.del',el);
+  let x0=0,y0=0,dx=0,drag=false,moved=false,timer=0,long=false;
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;dx=0;drag=false;moved=false;long=false;
+    timer=setTimeout(()=>{if(!moved){long=true;haptic();editItem(id)}},520)});
+  el.addEventListener('pointermove',e=>{const mx=e.clientX-x0,my=e.clientY-y0;
+    if(Math.abs(mx)>8||Math.abs(my)>8){moved=true;clearTimeout(timer)}
+    if(!drag&&Math.abs(mx)>14&&Math.abs(mx)>Math.abs(my)*1.4){drag=true;try{el.setPointerCapture(e.pointerId)}catch(_){}}
+    if(drag){dx=mx;face.style.transition='none';face.style.transform=`translateX(${dx}px)`;del.style.opacity=Math.min(1,Math.abs(dx)/60);del.style.justifyContent=dx>0?'flex-start':'flex-end'}});
+  const end=()=>{clearTimeout(timer);
+    if(drag){if(Math.abs(dx)>110){face.style.transition='transform .2s';face.style.transform=`translateX(${dx>0?120:-120}%)`;setTimeout(()=>deleteItem(id),180)}
+      else{face.style.transition='transform .25s';face.style.transform='';del.style.opacity=0}}
+    else if(!moved&&!long){toggle(id)}
+    drag=false};
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',()=>{clearTimeout(timer);if(drag){face.style.transform='';del.style.opacity=0}drag=false});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+function toggle(id){const i=current.items.find(x=>x.id===id);if(!i)return;i.done=!i.done;i.doneAt=i.done?Date.now():0;if(i.done)haptic();save();renderList()}
+function deleteItem(id){const i=current.items.find(x=>x.id===id);if(!i)return;offerUndo(`Deleted “${i.text}”`);current.items=current.items.filter(x=>x.id!==id);save();renderList()}
+function offerUndo(msg){undoSnap=current.items.map(i=>({...i}));$('#tmsg').textContent=msg;$('#toast').classList.add('show');clearTimeout(undoTimer);undoTimer=setTimeout(()=>{$('#toast')&&$('#toast').classList.remove('show');undoSnap=null},4500)}
+function editItem(id){
+  const i=current.items.find(x=>x.id===id);if(!i)return;
+  sheet(`<h2>Edit item</h2><input class="field" id="et" value="${esc(i.text)}" enterkeyhint="done" autocapitalize="sentences">
+    <div class="btns" style="margin-top:16px"><button class="pill ghost" id="dl" style="color:var(--pink)">Delete</button><button class="pill" id="ok">Save</button></div>`,v=>{
+    const t=$('#et',v);setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},250);
+    const ok=()=>{const s=tidy(t.value);if(s){i.text=s;remember(s);save()}closeSheet();renderList()};
+    $('#ok',v).onclick=ok;t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};
+    $('#dl',v).onclick=()=>{closeSheet();deleteItem(id)};
+  });
+}
+function listMenu(l){
+  const dn=tickedOf(l).length;
+  sheet(`<div class="opt" id="m-share"><span style="color:var(--blue);width:22px;height:22px;display:inline-flex">${ICON.share}</span>Share by text</div>
+    <div class="opt ${dn?'':'off'}" id="m-untick">Untick all</div>
+    <div class="opt ${dn?'':'off'}" id="m-clear">Clear ticked items</div>
+    <div class="opt" id="m-size">Text size<small>${SIZES[S.textSize][0]}</small></div>
+    <div class="opt" id="m-ren">Rename / colour</div>
+    <div class="opt red" id="m-del">Delete list</div>`,v=>{
+    $('#m-share',v).onclick=()=>{closeSheet();shareList(l)};
+    $('#m-untick',v).onclick=()=>{closeSheet();offerUndo('Unticked everything');l.items.forEach(i=>{i.done=false;i.doneAt=0});save();renderList()};
+    $('#m-clear',v).onclick=()=>{closeSheet();offerUndo(`Cleared ${dn} ticked`);l.items=l.items.filter(i=>!i.done);save();renderList()};
+    $('#m-size',v).onclick=()=>{S.textSize=(S.textSize+1)%3;save();applySize();$('#m-size small',v).textContent=SIZES[S.textSize][0]};
+    $('#m-ren',v).onclick=()=>listDialog(l);
+    $('#m-del',v).onclick=()=>sheet(`<h2>Delete “${esc(l.name)}”?</h2><p>This removes the list and all ${l.items.length} items.</p>
+      <div class="btns"><button class="pill ghost" id="cx">Cancel</button><button class="pill" id="ok" style="background:var(--pink)">Delete</button></div>`,w=>{
+        $('#cx',w).onclick=closeSheet;$('#ok',w).onclick=()=>{S.lists=S.lists.filter(x=>x!==l);save();closeSheet();showHome(true)}});
+  });
+}
+function renderSugg(){
+  const sg=$('#sg');if(!sg||!current)return;
+  if(listening){sg.innerHTML='';return}
+  const list=suggestions(current,$('#in').value);
+  sg.innerHTML=list.map(s=>`<div class="chip">+ ${esc(s)}</div>`).join('');
+  sg.querySelectorAll('.chip').forEach((c,k)=>{c.onmousedown=e=>e.preventDefault();c.onclick=()=>{if(addItems(current,[list[k]]).length){haptic();flash('Added: '+list[k]);renderList();scrollEnd()}}});
+}
+function flash(msg,color){const st=$('#st');if(!st)return;st.style.color=color||'var(--green)';st.textContent=msg;clearTimeout(flashTimer);flashTimer=setTimeout(()=>{if(listening)voiceHint();else st.textContent=''},color?4000:1800)}
+
+/* ---------- voice ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,quiet=0;
+function voiceHint(){const st=$('#st');if(st){st.style.color='#fff';st.textContent='Listening… say an item, then “next”. Say “done” to stop.'}}
+function toggleVoice(){listening?stopVoice():startVoice()}
+function startVoice(){
+  if(!SR)return;
+  rec=new SR();rec.lang=navigator.language||'en-US';rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{
+    let interim='';
+    for(let k=e.resultIndex;k<e.results.length;k++){
+      const r=e.results[k];
+      if(r.isFinal){quiet=0;const p=parsePhrase(r[0].transcript,true);
+        if(p.items.length&&current){const a=addItems(current,p.items);if(a.length){haptic();renderList();scrollEnd();flash('Added: '+a.join(' · '))}}
+        if(p.stop){stopVoice();return}}
+      else interim+=r[0].transcript;
+    }
+    if(interim){const st=$('#st');st.style.color='#fff';st.textContent='“'+interim.trim()+'”'}
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){stopVoice();flash('Allow the microphone (and Speech Recognition in Settings) to add items by voice.','var(--orange)')}};
+  rec.onend=()=>{if(listening){if(++quiet>8){stopVoice();flash('Mic switched off after a quiet spell.','var(--orange)');return}try{rec.start()}catch(e){}}};
+  try{rec.start();listening=true;quiet=0;$('#mic').classList.add('on');voiceHint();renderSugg()}catch(e){flash('Couldn’t start the microphone.','var(--orange)')}
+}
+function stopVoice(){
+  const was=listening;listening=false;
+  if(rec){try{rec.abort()}catch(e){}rec.onend=null;rec=null}
+  const m=$('#mic');if(m)m.classList.remove('on');
+  if(was){const st=$('#st');if(st&&st.textContent.startsWith('Listening'))st.textContent='';renderSugg()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
+
+/* ---------- start ---------- */
+applySize();
+showHome();
+checkHash();
+addEventListener('hashchange',checkHash);
+addEventListener('storage',e=>{if(e.key===KEY){S=load();current?showList(current.id,true):showHome()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

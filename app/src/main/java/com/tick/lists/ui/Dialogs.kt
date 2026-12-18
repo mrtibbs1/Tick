@@ -40,6 +40,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextDecoration
+import com.tick.lists.data.Share
 
 private val DialogBg = Color(0xFF1C1F45)
 
@@ -155,6 +162,60 @@ fun ConfirmDialog(title: String, body: String, action: String, onDismiss: () -> 
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = Palette.TextDim, fontSize = 16.sp) }
+        },
+    )
+}
+
+/** Shown when a list arrives through a texted link. */
+@Composable
+fun ImportDialog(
+    shared: Share.Shared,
+    mergeName: String?,
+    onDismiss: () -> Unit,
+    onAdd: () -> Unit,
+    onMerge: () -> Unit,
+) {
+    val n = shared.items.size
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogBg,
+        title = { Text(shared.name, color = Palette.Text, fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                Text("Someone shared a list with you: $n item${if (n == 1) "" else "s"}.", color = Palette.TextDim)
+                Column(
+                    Modifier
+                        .padding(top = 12.dp)
+                        .fillMaxWidth()
+                        .heightIn(max = 260.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    shared.items.forEach { (t, done) ->
+                        Text(
+                            t,
+                            color = if (done) Palette.TextFaint else Palette.Text,
+                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                            modifier = Modifier.padding(vertical = 5.dp),
+                        )
+                    }
+                }
+                if (mergeName != null) {
+                    TextButton(onClick = onMerge, modifier = Modifier.padding(top = 8.dp)) {
+                        Text("Merge into my “$mergeName”", color = Palette.Teal, fontSize = 15.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onAdd) {
+                Text("Add to my lists", color = Palette.Blue, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Not now", color = Palette.TextDim, fontSize = 16.sp) }
         },
     )
 }
